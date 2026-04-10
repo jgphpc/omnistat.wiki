@@ -1,15 +1,65 @@
 # Installation
 
-## beverin
+## CSCS Alps beverin: rocm/7.1
 
-- [login to CSCS](https://docs.cscs.ch/access/mfa/#multi-factor-authentication)
+- [How to login to CSCS](https://docs.cscs.ch/access/mfa/#multi-factor-authentication)
 - ssh -x -J <user>@ela.cscs.ch <user>@beverin.cscs.ch
 
-```bash
+```shell
 sinfo -s
 PARTITION AVAIL  TIMELIMIT   NODES(A/I/O/T)
 mi300        up 1-00:00:00      0/125/3/128
 mi200        up 1-00:00:00        0/12/1/13
+```
+
+### UENV
+
+- [What is uenv ?](https://docs.cscs.ch/build-install/uenv/)
+- copy the uenv stack locally:
+
+#### setup uenv
+
+```shell
+uenv --version  # 9.1.2
+uenv image pull build::prgenv-gnu/7.1.0:2395424936
+uenv start -v default  prgenv-gnu/7.1.0:2395424936
+ls -l /user-environment/  # that's the mount point that user will normally use
+
+cd $SCRATCH
+sqfs=$(uenv image inspect --format="{sqfs}" prgenv-gnu/7.1.0:2395424936)
+unsquashfs $sqfs
+ls squashfs-root/linux-zen3/
+# alternatively: cp -a /user-environment/ .
+```
+
+#### clone omnistat.git
+
+```shell
+git clone --depth=1 https://github.com/ROCm/omnistat omnistat.git
+```
+
+#### setup python env
+
+```shell
+source activate_rocm710.sh  # file is in the wiki
+python3 -m venv --system-site-packages myvenv+rocm71
+ln -s myvenv+rocm71/bin/activate activate.rocm71
+source activate.rocm71
+```
+
+#### install omnistat + required deps
+
+```shell
+# pip install -U pip
+pip install -r omnistat.git/requirements.txt
+pip install -r omnistat.git/requirements-query.txt
+```
+
+- test with:
+
+```shell
+./omnistat.git/omnistat-monitor
+    curl localhost:8001/metrics |grep rocm # OK
 ```
 
 ### Install VictoriaMetrics
@@ -39,24 +89,52 @@ rocprofiler_lib = f'{cscs}/rocprofiler-dev-7.1.0-i7wbbbgrx7jjp4o2xroyj5j263dkzpl
 
 #### omnistat/omni_util.py
 
-- more time is needed to detect collector:
+- more time is needed to detect collectors:
 
 ```python
 for iter in range(1, 35):
 ```
 
-### rocm/7.1
+### Configure ssh
 
-- [uenv software stack](https://docs.cscs.ch/build-install/uenv/)
-- copy the uenv stack locally:
+- ~/.ssh/cscs-key must be valid (i.e recent, see https://docs.cscs.ch/access/mfa/)
+- vim ~/.ssh/config 
 
 ```
-uenv --version  # 9.1.2
-uenv image pull build::prgenv-gnu/7.1.0:2395424936
-uenv start -v default  prgenv-gnu/7.1.0:2395424936
-ls -l /user-environment/
-cd $SCRATCH
-cp -a /user-environment/ .
+Host nid002536
+  HostName nid002536
+  User piccinal                              # <----- your username here
+  IdentityFile /users/piccinal/.ssh/cscs-key # <----- your username here
+  IdentitiesOnly yes
 ```
 
-- git clone https://github.com/ROCm/omnistat omnistat.git
+- test ssh to compute node is working with:
+
+```shell
+ssh nid002536 date
+```
+
+### Configure omnistat config file
+
+```shell
+cp omnistat.cscs .  # file is in the wiki
+```
+
+- Enabled collectors: `grep True omnistat.cscs` and `grep ssh_key omnistat.cscs`
+
+```shell
+enable_rms = True
+enable_rocm_smi = True
+enable_rocprofiler = True
+enable_network = True
+enable_vendor_counters = True
+
+ssh_key = ~/.ssh/cscs-key
+```
+# Run
+
+## CSCS Alps beverin: rocm/7.1
+
+```
+sbatch rocm710.slm
+```

@@ -1,0 +1,166 @@
+# CSCS / Alps / Beverin
+[omnistat.collectors]
+
+port = 8001
+enable_rocm_smi = True
+enable_amd_smi = False
+enable_ras_ecc = False
+enable_rms = True
+enable_rocprofiler = True
+enable_network = True
+enable_vendor_counters = True
+# enable_host_metrics = True
+
+## Path to local ROCM install to access SMI library
+#rocm_path = /opt/rocm-6.3.0
+# collector_rocmsmi.py -> smi_lib = ...
+rocm_path = /user-environment/env/default
+
+## List of IPs allowed to query the collector (comma separated). By
+## default, access will be restricted to the localhost (127.0.0.1).
+## Expand this value to include IP of local Prometheus server.
+allowed_ips = 127.0.0.1,0.0.0.0
+
+[omnistat.collectors.rms]
+
+host_skip = "login.*"
+enable_annotations = False
+job_detection_mode = file-based
+job_detection_file = /tmp/omni_rmsjobinfo
+
+[omnistat.collectors.host]
+enable_proc_io_stats = False
+cpu_load_sampling_interval = 0.05
+
+[omnistat.collectors.rocprofiler]
+profile = default
+
+## Collect the number of free-running GPU cycles and the number of GPU active
+## cycles. Both counters are collected from all GPUs on every sample.
+[omnistat.collectors.rocprofiler.default]
+sampling_mode = constant
+counters = ["GRBM_COUNT", "GRBM_GUI_ACTIVE"]
+
+## Collect total number of bytes read from and written to HBM. Both counters
+## are collected from all GPUs on every sample. Sampling these counters at the
+## same time is possible on MI2xx (gfx90a) GPUs.
+[omnistat.collectors.rocprofiler.hbm_gfx90a]
+sampling_mode = constant
+counters = ["FETCH_SIZE", "WRITE_SIZE"]
+
+## Collect total number of bytes read from and written to HBM. Cyclically
+## assign the two counters to different GPU IDs.
+##  - GPU IDs 0, 2... sample FETCH_SIZE
+##  - GPU IDs 1, 3... sample WRITE_SIZE
+## Requires at least 2 GPUs per node.
+[omnistat.collectors.rocprofiler.hbm_gpuid]
+sampling_mode = gpu-id
+counters = [["FETCH_SIZE"], ["WRITE_SIZE"]]
+
+## Collect total number of bytes read from and written to HBM. Alternate
+## between counters on every sample.
+##  - Sample 0: FETCH_SIZE
+##  - Sample 1: WRITE_SIZE
+##  - Sample 2: FETCH_SIZE
+##  - Sample 3: WRITE_SIZE
+##  - ...
+[omnistat.collectors.rocprofiler.hbm_periodic]
+sampling_mode = periodic
+counters = [["FETCH_SIZE"], ["WRITE_SIZE"]]
+
+##{{{ FLOPS
+## Collect instruction counters to calculate FLOPS on MI250 GPUs.
+##
+## A complete FLOPS calculation requires monitoring 16 distinct counters. Since
+## MI250s can sample a maximum of 8 SQ counters at any given time, the counters
+## are divided into two sets:
+##  - Set 1: FP64 vector and FP32 vector instructions
+##  - Set 2: FP16 vector and all matrix instructions
+##
+## The two counter sets are cyclically assigned to different GPU IDs in each
+## node, allowing to monitor all counters simultaneously:
+##  - GPU IDs 0, 2, 4, 6 are assigned Set 1
+##  - GPU IDs 1, 3, 5, 7 are assigned Set 2
+[omnistat.collectors.rocprofiler.flops_gpuid]
+sampling_mode = gpu-id
+counters = [
+        [
+            "SQ_INSTS_VALU_ADD_F64", "SQ_INSTS_VALU_MUL_F64",
+            "SQ_INSTS_VALU_TRANS_F64", "SQ_INSTS_VALU_FMA_F64",
+            "SQ_INSTS_VALU_ADD_F32", "SQ_INSTS_VALU_MUL_F32",
+            "SQ_INSTS_VALU_TRANS_F32", "SQ_INSTS_VALU_FMA_F32"
+        ],
+        [
+            "SQ_INSTS_VALU_ADD_F16", "SQ_INSTS_VALU_MUL_F16",
+            "SQ_INSTS_VALU_TRANS_F16", "SQ_INSTS_VALU_FMA_F16",
+            "SQ_INSTS_VALU_MFMA_MOPS_F64", "SQ_INSTS_VALU_MFMA_MOPS_F32",
+            "SQ_INSTS_VALU_MFMA_MOPS_F16", "SQ_INSTS_VALU_MFMA_MOPS_BF16"
+        ]
+    ]
+
+## Collect instruction counters to calculate FLOPS on MI250 GPUs.
+##
+## Same as "flops_gpuid", but instead of assigning the two counter sets to
+## different GPU IDs, alternates counter sets on every sample:
+##  - Sample 0: Set 1
+##  - Sample 1: Set 2
+##  - Sample 2: Set 1
+##  - Sample 3: Set 2
+##  - ...
+[omnistat.collectors.rocprofiler.flops_periodic]
+sampling_mode = periodic
+counters = [
+        [
+            "SQ_INSTS_VALU_ADD_F64", "SQ_INSTS_VALU_MUL_F64",
+            "SQ_INSTS_VALU_TRANS_F64", "SQ_INSTS_VALU_FMA_F64",
+            "SQ_INSTS_VALU_ADD_F32", "SQ_INSTS_VALU_MUL_F32",
+            "SQ_INSTS_VALU_TRANS_F32", "SQ_INSTS_VALU_FMA_F32"
+        ],
+        [
+            "SQ_INSTS_VALU_ADD_F16", "SQ_INSTS_VALU_MUL_F16",
+            "SQ_INSTS_VALU_TRANS_F16", "SQ_INSTS_VALU_FMA_F16",
+            "SQ_INSTS_VALU_MFMA_MOPS_F64", "SQ_INSTS_VALU_MFMA_MOPS_F32",
+            "SQ_INSTS_VALU_MFMA_MOPS_F16", "SQ_INSTS_VALU_MFMA_MOPS_BF16"
+        ]
+    ]
+##}}}
+
+[omnistat.query]
+
+# prometheus_url = http://localhost:9090
+prometheus_url = http://localhost:3000
+system_name = CSCS Alps
+
+#--
+# User-mode Settings
+#--
+
+[omnistat.usermode]
+
+# settings for pushing data to external victoria-metrics instance (enabled via external_victoria = True)
+
+external_victoria = False
+external_victoria_endpoint = victoria.endpoint.org
+external_victoria_port = 8440
+# external_proxy=http://proxy.myorg.org:3128/
+
+# settings when spinning up a local victoria-metrics instance within a job (enabled via external_victoria = False)
+
+victoria_binary = /capstor/scratch/cscs/piccinal/beverin/sph/omni/vmetrics/victoria-metrics-prod
+victoria_datadir = data_prom
+victoria_logfile = vic_server.log
+
+
+## Bind user-mode Omnistat monitor and VictoriaMetrics to specific cores.
+## Requires numactl. When these options are not set, no binding is enforced.
+##
+## Note: you can also control these settings via environment variables:
+## OMNISTAT_EXPORTER_COREBINDING, OMNISTAT_VICTORIA_COREBINDING
+
+# exporter_corebinding = 0
+# victoria_corebinding = 1
+
+## SSH key to launch user-mode Omnistat. For backward compatibility with
+## older versions of Omnistat; no longer needed with v1.5 or later.
+#ssh_key = ~/.ssh/id_rsa
+ssh_key = ~/.ssh/cscs-key

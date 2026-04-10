@@ -1,0 +1,46 @@
+#!/bin/bash
+
+#SBATCH -N1 -n8 -t10 -pmi200
+##SBATCH -N64 -n512 -t30 -pmi300
+#SBATCH --uenv=prgenv-gnu/7.1.0:2395424936
+#SBATCH --view=default
+#SBATCH --output=o
+#SBATCH --error=o
+#SBATCH --account=csstaff
+
+source ./activate_rocm710.sh
+source ./myvenv+rocm71/bin/activate
+
+export OMNISTAT_DIR=$PWD/omnistat.git
+export OMNISTAT_CONFIG=$OMNISTAT_DIR/omnistat/config/omnistat.cscs
+
+#{{{ 3.4 hardware counters
+# enable_rocprofiler = True + ROCProfiler-SDK extension
+LL0="$UU/rocprofiler-sdk-7.1.0-2ifry6ccetkx6lme5346wmlgi4y4pypm/lib"
+LL1="$UU/llvm-amdgpu-7.1.0-5irafh2pqa7kbe3z7mdvot6rdu63qmj6/lib64"
+LL2="$UU/rocprofiler-sdk-7.1.0-2ifry6ccetkx6lme5346wmlgi4y4pypm/lib"
+LL3="$UU/comgr-7.1.0-d6zrig6m7vdftmyb4g5onyts7p5vrahc/lib"
+LL4="$UU/hsa-rocr-dev-7.1.0-7d75xwsddvg3vdvfemor5ngcysebyxh7/lib"
+LL5="$UU/hip-7.1.0-g47cucfs6y5jfahtprmzjusgnub4owoa/lib"
+LL6="$UU/rocprofiler-dev-7.1.0-i7wbbbgrx7jjp4o2xroyj5j263dkzplv/lib"
+export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$LL0:$LL1:$LL2:$LL3:$LL4:$LL5:$LL6"
+# <- librocprofiler-sdk.so.1
+export HSA_TOOLS_LIB="$UU/rocprofiler-dev-7.1.0-i7wbbbgrx7jjp4o2xroyj5j263dkzplv/lib/librocprofiler64.so"
+
+# 3.5 kernel tracing
+#export ROCP_TOOL_LIBRARIES=/path/to/build-trace/libomnistat_trace.so
+# export ROCP_TOOL_LIBRARIES=$PWD/build+kerneltracing+rocm710/rocprofiler_sdk_extension.cpython-312-x86_64-linux-gnu.so
+# /capstor/scratch/cscs/piccinal/beverin/sph/omni/build+kerneltracing+rocm710/rocprofiler_sdk_extension.cpython-312-x86_64-linux-gnu.so
+#}}}
+
+${OMNISTAT_DIR}/omnistat-usermode.py --start --interval 10 --pushinterval 1 --verbose
+
+srun sleep 10
+
+${OMNISTAT_DIR}/omnistat-usermode --stopexporters
+
+# ${OMNISTAT_DIR}/omnistat-query --job ${SLURM_JOB_ID} --interval 10
+
+${OMNISTAT_DIR}/omnistat-usermode --stopserver
+
+mv data_prom data_prom_${SLURM_JOB_ID}
