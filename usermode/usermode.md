@@ -40,6 +40,8 @@ git clone --depth=1 https://github.com/ROCm/omnistat omnistat.git
 
 #### setup python env
 
+- [scripts/activate_rocm710.sh](https://raw.githubusercontent.com/wiki/jgphpc/omnistat/usermode/scripts/activate_rocm710.sh)
+
 ```shell
 source activate_rocm710.sh  # file is in the wiki
 python3 -m venv --system-site-packages myvenv+rocm71
@@ -116,6 +118,10 @@ ssh nid002536 date
 
 ### Configure omnistat config file
 
+
+- [scripts/omnistat.cscs](https://raw.githubusercontent.com/wiki/jgphpc/omnistat/usermode/scripts/omnistat.cscs)
+
+
 ```shell
 cp omnistat.cscs .  # file is in the wiki
 ```
@@ -134,6 +140,8 @@ ssh_key = ~/.ssh/cscs-key
 # Run
 
 ## CSCS Alps beverin: rocm/7.1
+
+- [scripts/rocm710.slm](https://raw.githubusercontent.com/wiki/jgphpc/omnistat/usermode/scripts/rocm710.slm)
 
 ```
 sbatch rocm710.slm
