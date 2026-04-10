@@ -32,6 +32,8 @@ ls squashfs-root/linux-zen3/
 # alternatively: cp -a /user-environment/ .
 ```
 
+[!NOTE] This is a temporary workaround, `uenv run` should be used instead.
+
 #### clone omnistat.git
 
 ```shell
