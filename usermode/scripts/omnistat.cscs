@@ -7,24 +7,20 @@ enable_amd_smi = False
 enable_ras_ecc = False
 enable_rms = True
 enable_rocprofiler = True
-enable_network = True
-enable_vendor_counters = True
-# enable_host_metrics = True
-
-## Path to local ROCM install to access SMI library
-#rocm_path = /opt/rocm-6.3.0
-# collector_rocmsmi.py -> smi_lib = ...
-rocm_path = /user-environment/env/default
-
+enable_network = False
+enable_vendor_counters = False
+enable_host_metrics = False
+enable_kernel_trace = True
+rocm_path = /user-environment/linux-zen3/rocm-smi-lib-7.1.0-udwoualaysvnoejgsd5gr3yyssrdbuuj/
 ## List of IPs allowed to query the collector (comma separated). By
 ## default, access will be restricted to the localhost (127.0.0.1).
 ## Expand this value to include IP of local Prometheus server.
-allowed_ips = 127.0.0.1,0.0.0.0
+allowed_ips = 127.0.0.1, 0.0.0.0
 
 [omnistat.collectors.rms]
 
 host_skip = "login.*"
-enable_annotations = False
+enable_annotations = True
 job_detection_mode = file-based
 job_detection_file = /tmp/omni_rmsjobinfo
 
@@ -127,9 +123,9 @@ counters = [
 
 [omnistat.query]
 
-# prometheus_url = http://localhost:9090
-prometheus_url = http://localhost:3000
+prometheus_url = http://localhost:9090
 system_name = CSCS Alps
+
 
 #--
 # User-mode Settings
@@ -146,7 +142,7 @@ external_victoria_port = 8440
 
 # settings when spinning up a local victoria-metrics instance within a job (enabled via external_victoria = False)
 
-victoria_binary = /capstor/scratch/cscs/piccinal/beverin/sph/omni/vmetrics/victoria-metrics-prod
+victoria_binary = /capstor/store/cscs/cscs/public/omnistat/mi300/prgenv-gnu/7.1.0/victoria-metrics-prod
 victoria_datadir = data_prom
 victoria_logfile = vic_server.log
 
@@ -162,5 +158,4 @@ victoria_logfile = vic_server.log
 
 ## SSH key to launch user-mode Omnistat. For backward compatibility with
 ## older versions of Omnistat; no longer needed with v1.5 or later.
-#ssh_key = ~/.ssh/id_rsa
 ssh_key = ~/.ssh/cscs-key

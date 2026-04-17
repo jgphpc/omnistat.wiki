@@ -1,0 +1,38 @@
+#!/bin/bash
+
+#SBATCH -N1 -n1 -t5 -pmi300 -x nid002410,nid002924,nid002930,nid003028,nid003030,nid003032,nid003034
+##SBATCH -N1 -n8 -t15 -pmi200
+##SBATCH -N64 -n512 -t30 -pmi300
+
+#SBATCH --uenv=prgenv-gnu/7.1.0:2395424936
+#SBATCH --view=default
+
+#SBATCH --output=o
+#SBATCH --error=o
+#SBATCH --account=csstaff
+
+export OMNISTAT_CSCS=/capstor/store/cscs/cscs/public/omnistat/mi300/prgenv-gnu/7.1.0/omnistat
+source $OMNISTAT_CSCS/venv/bin/activate
+export OMNISTAT_DIR=$OMNISTAT_CSCS/venv/bin/
+export OMNISTAT_CONFIG=$OMNISTAT_CSCS/../../../omnistat.cscs
+
+#{{{ 3.4 hardware counters
+export HSA_TOOLS_ROCPROFILER_V1_TOOLS=1
+export HSA_TOOLS_LIB=/user-environment/env/default/rocprofiler/lib/librocprofiler64.so
+#}}}
+
+#{{{ 3.5 kernel tracing
+export ROCP_TOOL_LIBRARIES=$OMNISTAT_CSCS/../build+kerneltracing+rocm710/libomnistat_trace.so
+#}}}
+
+${OMNISTAT_DIR}/omnistat-usermode --start --interval 1 --pushinterval 1 --verbose
+
+sleep 11
+
+$XX ${OMNISTAT_DIR}/omnistat-usermode --stopexporters
+
+$XX ${OMNISTAT_DIR}/omnistat-query --job ${SLURM_JOB_ID} --interval 1 --export exported-data
+
+$XX ${OMNISTAT_DIR}/omnistat-usermode --stopserver
+
+mv data_prom data_prom_${SLURM_JOB_ID}
