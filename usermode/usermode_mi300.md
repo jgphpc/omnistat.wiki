@@ -19,7 +19,7 @@ mi200        up 1-00:00:00        0/12/1/13
 ## Run
 
 - Get files:
-    - [scripts/rocm710.slm](https://raw.githubusercontent.com/wiki/jgphpc/omnistat/usermode/scripts/rocm710.slm)
+    - [scripts/rocm710_mi300.slm](https://raw.githubusercontent.com/wiki/jgphpc/omnistat/usermode/scripts/rocm710_mi300.slm)
     - [scripts/omnistat.cscs](https://raw.githubusercontent.com/wiki/jgphpc/omnistat/usermode/scripts/omnistat.cscs)
 
 ```
